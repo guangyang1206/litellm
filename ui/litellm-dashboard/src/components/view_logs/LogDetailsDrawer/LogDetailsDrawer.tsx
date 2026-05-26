@@ -18,6 +18,7 @@ import { useQuery } from "@tanstack/react-query";
 import { getSpendString } from "@/utils/dataUtils";
 import { normalizeGuardrailEntries } from "./utils";
 import { DRAWER_WIDTH } from "./constants";
+import { useProxyConfig, ConfigType } from "@/app/(dashboard)/hooks/proxyConfig/useProxyConfig";
 import { useLogDetails } from "@/app/(dashboard)/hooks/logDetails/useLogDetails";
 
 export interface LogDetailsDrawerProps {
@@ -190,6 +191,12 @@ export function LogDetailsDrawer({
   const logDetails = useLogDetails(currentLog?.request_id, startTime, open && !!currentLog?.request_id);
   const detailsData = logDetails.data as any;
   const isLoadingDetails = logDetails.isLoading;
+
+  // Fetch store_prompts_in_spend_logs setting to pass to LogDetailContent
+  const { data: proxyConfigData } = useProxyConfig(ConfigType.GENERAL_SETTINGS);
+  const storePromptsEnabled = !!proxyConfigData?.find(
+    (f: any) => f.field_name === "store_prompts_in_spend_logs",
+  )?.field_value;
 
   // Build an enriched log entry that merges lazy-loaded details.
   // The list endpoint may already include messages/response when store_prompts_in_spend_logs is enabled,
@@ -399,6 +406,7 @@ export function LogDetailsDrawer({
                 logEntry={enrichedLog}
                 isLoadingDetails={isLoadingDetails}
                 accessToken={accessToken ?? null}
+                storePromptsEnabled={storePromptsEnabled}
               />
             </div>
           </div>

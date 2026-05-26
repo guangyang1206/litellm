@@ -2,14 +2,18 @@ import React from "react";
 
 interface ConfigInfoMessageProps {
   show: boolean;
+  storePromptsEnabled?: boolean;
 }
 
-export const ConfigInfoMessage: React.FC<ConfigInfoMessageProps> = ({ show }) => {
+export const ConfigInfoMessage: React.FC<ConfigInfoMessageProps> = ({ show, storePromptsEnabled = false }) => {
   if (!show) return null;
 
-  return (
-    <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 flex items-start">
-      <div className="text-blue-500 mr-3 flex-shrink-0 mt-0.5">
+  // If store_prompts_in_spend_logs is already enabled, show a different
+  // message explaining that data may not be available for older requests.
+  if (storePromptsEnabled) {
+    return (
+      <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 flex items-start">
+        <div className="text-blue-500 mr-3 flex-shrink-0 mt-0.5">
         <svg
           xmlns="http://www.w3.org/2000/svg"
           width="20"
