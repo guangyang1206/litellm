@@ -186,8 +186,29 @@ class RedisSemanticCache(BaseCache):
         return {self.CACHE_KEY_FIELD_NAME: str(key)}
 
     def _get_cache_key_filter_expression(self, key: str) -> Any:
+        """Return a RediSearch filter expression scoped to ``key``.
+
+        When ``key`` looks like a full request hash (64-char hex string, i.e.
+        non-isolation mode), no tag filter is applied so the KNN vector search
+        can consider *all* semantic cache entries — this is the fix for
+        https://github.com/BerriAI/litellm/issues/29086 where the tag
+        pre-filter was unconditionally scoped to the exact request hash,
+        making the KNN search unreachable for semantically-similar prompts.
+
+        When ``key`` is an isolation scoping value (user-id, team-id, etc.)
+        it is a short string and the tag filter is kept so isolation works as
+        intended.
+        """
+        import re
+
         from redisvl.query.filter import Tag  # type: ignore[import-not-found, import-untyped]
 
+        # A full-SHA256 request hash is exactly 64 hex characters.
+        # Isolation keys (user-id, team-id, …) are never 64-char hex.
+        is_full_hash = bool(re.fullmatch(r"[0-9a-fA-F]{64}", str(key)))
+        if is_full_hash:
+            # No tag pre-filter → let KNN search the whole vector space.
+            return None
         return Tag(self.CACHE_KEY_FIELD_NAME) == str(key)
 
     def _cache_hit_matches_key(self, cache_hit: Dict[str, Any], key: str) -> bool:
