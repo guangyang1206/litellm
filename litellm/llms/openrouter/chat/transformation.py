@@ -30,6 +30,7 @@ class CacheControlSupportedModels(str, Enum):
     MINIMAX = "minimax"
     GLM = "glm"
     ZAI = "z-ai"
+    QWEN = "qwen"
 
 
 class OpenrouterConfig(OpenAIGPTConfig):
