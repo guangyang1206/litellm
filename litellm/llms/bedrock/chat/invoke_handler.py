@@ -1,5 +1,14 @@
 """
-TODO: DELETE FILE. Bedrock LLM is no longer used. Goto `litellm/llms/bedrock/chat/invoke_transformations/base_invoke_transformation.py`
+Bedrock LLM Invoke Handler
+
+This module contains helper functions for making Bedrock API calls.
+It is still used by other parts of the codebase.
+
+Functions:
+- make_call: Make asynchronous Bedrock API calls
+- make_sync_call: Make synchronous Bedrock API calls  
+- AWSEventStreamDecoder: Decode AWS event streams
+- MockResponseIterator: Mock response iterator for testing
 """
 
 import copy
