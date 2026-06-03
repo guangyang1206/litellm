@@ -408,14 +408,22 @@ def _adjust_dates_for_timezone(
     start = datetime.strptime(start_date, "%Y-%m-%d")
     end = datetime.strptime(end_date, "%Y-%m-%d")
 
-    if timezone_offset_minutes > 0:
-        # West of UTC (Americas): local evening extends into next UTC day
-        # e.g., Feb 4 23:59 PST = Feb 5 07:59 UTC
-        end = end + timedelta(days=1)
-    else:
-        # East of UTC (Asia/Europe): local morning starts in previous UTC day
-        # e.g., Feb 4 00:00 IST = Feb 3 18:30 UTC
-        start = start - timedelta(days=1)
+    # Only expand the date range when the queried range spans 2+ local days.
+    # For single-day queries, expanding by a full UTC day pulls in 24 hours
+    # of unrelated data, causing ~2x over-counting (IST = UTC+5:30).
+    # Instead, we keep the original range and accept minor boundary truncation
+    # (at most |offset| hours of one adjacent UTC day), which is
+    # mathematically correct: a local day maps to a partial UTC day.
+    # When the range has 2+ days, the interior days are fully covered, and
+    # the edge padding is still needed for correct boundary inclusion.
+    if start_date != end_date:
+        if timezone_offset_minutes > 0:
+            # West of UTC (Americas): local evening extends into next UTC day
+            end = end + timedelta(days=1)
+        else:
+            # East of UTC (Asia/Europe): local morning starts in previous UTC day
+            start = start - timedelta(days=1)
+    # else: single-day query — do NOT expand, to avoid over-counting
 
     return start.strftime("%Y-%m-%d"), end.strftime("%Y-%m-%d")
 
