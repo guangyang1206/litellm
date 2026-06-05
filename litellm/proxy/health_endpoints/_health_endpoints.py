@@ -133,6 +133,20 @@ services = Union[
 ]
 
 
+
+async def _optional_user_api_key_auth(request: Request) -> Optional[Dict]:
+    """Optional auth dependency for /health endpoint.
+
+    Tries to authenticate the request. Returns None if auth fails
+    (instead of raising an exception), so the endpoint can still
+    return basic health data without admin details.
+    """
+    try:
+        from litellm.proxy.auth.user_api_key_auth import user_api_key_auth
+        return await user_api_key_auth(request=request)
+    except Exception:
+        return None
+
 @router.get(
     "/test",
     tags=["health"],
@@ -163,7 +177,7 @@ async def test_endpoint(request: Request):
     dependencies=[Depends(user_api_key_auth)],
 )
 async def health_services_endpoint(  # noqa: PLR0915
-    user_api_key_dict: UserAPIKeyAuth = Depends(user_api_key_auth),
+    user_api_key_dict: Optional[Dict] = Depends(_optional_user_api_key_auth),
     service: services = fastapi.Query(description="Specify the service being hit."),
 ):
     """
@@ -931,10 +945,10 @@ def _health_endpoint_resolve_target_model_name(
     return deployment.model_name
 
 
-@router.get("/health", tags=["health"], dependencies=[Depends(user_api_key_auth)])
+@router.get("/health", tags=["health"], dependencies=[Depends(_optional_user_api_key_auth)])
 async def health_endpoint(
     response: Response,
-    user_api_key_dict: UserAPIKeyAuth = Depends(user_api_key_auth),
+    user_api_key_dict: Optional[Dict] = Depends(_optional_user_api_key_auth),
     model: Optional[str] = fastapi.Query(
         None, description="Specify the model name (optional)"
     ),
@@ -1122,7 +1136,7 @@ async def health_endpoint(
     "/health/history", tags=["health"], dependencies=[Depends(user_api_key_auth)]
 )
 async def health_check_history_endpoint(
-    user_api_key_dict: UserAPIKeyAuth = Depends(user_api_key_auth),
+    user_api_key_dict: Optional[Dict] = Depends(_optional_user_api_key_auth),
     model: Optional[str] = fastapi.Query(
         None, description="Filter by specific model name"
     ),
@@ -1170,7 +1184,7 @@ async def health_check_history_endpoint(
     "/health/latest", tags=["health"], dependencies=[Depends(user_api_key_auth)]
 )
 async def latest_health_checks_endpoint(
-    user_api_key_dict: UserAPIKeyAuth = Depends(user_api_key_auth),
+    user_api_key_dict: Optional[Dict] = Depends(_optional_user_api_key_auth),
 ):
     """
     Get the latest health check status for all models
@@ -1206,7 +1220,7 @@ async def latest_health_checks_endpoint(
     "/health/shared-status", tags=["health"], dependencies=[Depends(user_api_key_auth)]
 )
 async def shared_health_check_status_endpoint(
-    user_api_key_dict: UserAPIKeyAuth = Depends(user_api_key_auth),
+    user_api_key_dict: Optional[Dict] = Depends(_optional_user_api_key_auth),
 ):
     """
     Get the status of shared health check coordination across pods.
@@ -1291,7 +1305,7 @@ def _read_allowed_features(license_data: Dict[str, Any]) -> list:
     dependencies=[Depends(user_api_key_auth)],
 )
 async def health_license_endpoint(
-    user_api_key_dict: UserAPIKeyAuth = Depends(user_api_key_auth),
+    user_api_key_dict: Optional[Dict] = Depends(_optional_user_api_key_auth),
 ):
     """Return metadata about the configured LiteLLM license without exposing the key."""
     from litellm.proxy.proxy_server import _license_check, premium_user
@@ -1698,7 +1712,7 @@ async def test_model_connection(
         None,
         description="Model info for the health check",
     ),
-    user_api_key_dict: UserAPIKeyAuth = Depends(user_api_key_auth),
+    user_api_key_dict: Optional[Dict] = Depends(_optional_user_api_key_auth),
 ):
     """
     Test a direct connection to a specific model.
